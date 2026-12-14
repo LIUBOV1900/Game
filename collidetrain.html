@@ -11,7 +11,7 @@
             display: flex;
             justify-content: center;
             align-items: flex-start;
-            margin-top: 20px;
+            margin-top: 60px;  /* Увеличен отступ сверху */
             gap: 15px;
         }
         #game-container {
@@ -446,8 +446,7 @@
     const PAUSE_INITIAL_DISPLAY = 1000;
     const SHOOT_COOLDOWN = 500;
     const PAUSE_BEFORE_NUMBER_CHANGE = 600;
-    // ИСПРАВЛЕНИЕ: Новая задержка между сменой номера и изменением счёта
-    const PAUSE_BEFORE_SCORE_UPDATE = 1200;  // 1.2 секунды паузы
+    const PAUSE_BEFORE_SCORE_UPDATE = 1200;
     
     let score = 0;
     let lost = 0;
@@ -790,17 +789,12 @@
                 
                 iterationStatus.textContent = `Обработка ключа ${i + 1}/${dictKeys.length}`;
                 
-                // 1. Показываем номер монстра (оранжевое мигание)
                 await displayMonsterNumber(monsterId);
                 
-                // 2. Подсвечиваем пару в словаре
                 await highlightProcessing(monsterId);
                 
-                // 3. ИСПРАВЛЕНИЕ: Увеличенная задержка между сменой номера и изменением счёта
-                //    Чтобы было хорошо видно последовательность: номер → пауза → счёт
                 await sleep(PAUSE_BEFORE_SCORE_UPDATE);
                 
-                // 4. Увеличиваем счёт — счёт мигает ЗЕЛЁНЫМ
                 score++;
                 scoreEl.textContent = score;
                 scoreDisplay.textContent = `Счет: ${score}`;
@@ -808,7 +802,6 @@
                 void scoreDisplay.offsetWidth;
                 scoreDisplay.classList.add('updating');
                 
-                // 5. Синхронно с счётом мигает и номер монстра ЗЕЛЁНЫМ
                 syncMonsterWithScore();
                 
                 let monster = monsters.find(m => m.id == monsterId);
