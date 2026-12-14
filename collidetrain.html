@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Визуализация sprite.groupcollide: Multi-Kill демонстрация</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1a1a1a;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            margin-top: 20px;
+            gap: 15px;
+        }
+        #game-container {
+            position: relative;
+        }
+        canvas {
+            background-color: #000;
+            border: 2px solid #444;
+            display: block;
+        }
+        #stats {
+            margin-top: 10px;
+            font-size: 18px;
+            text-align: center;
+        }
+        .sidebar {
+            width: 320px;
+            background: #222;
+            padding: 15px;
+            border: 2px solid #444;
+            border-radius: 5px;
+            height: 500px;
+            overflow-y: auto;
+        }
+        .sidebar h3 {
+            margin-top: 0;
+            text-align: center;
+            border-bottom: 1px solid #444;
+            padding-bottom: 10px;
+        }
+        #group-sidebar h3 { color: #0f0; }
+        #dict-sidebar h3 { color: #0af; }
+        
+        ul {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+        ul li {
+            background: #333;
+            margin: 5px 0;
+            padding: 8px;
+            border-radius: 3px;
+            font-family: monospace;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+        .killed {
+            text-decoration: line-through;
+            color: #ff4444;
+            background-color: #441111;
+        }
+        .new-spawn {
+            animation: spawnFlash 0.5s ease;
+        }
+        @keyframes spawnFlash {
+            0% { background-color: #00ff00; color: #000; }
+            100% { background-color: #333; color: #fff; }
+        }
+        .respawn {
+            animation: respawnFlash 0.8s ease;
+        }
+        @keyframes respawnFlash {
+            0% { background-color: #ffff00; color: #000; }
+            50% { background-color: #ffaa00; }
+            100% { background-color: #333; color: #fff; }
+        }
+        .pair-spawn {
+            animation: pairFlash 1s ease;
+            border-left: 3px solid #ff0;
+            background-color: #443300 !important;
+        }
+        @keyframes pairFlash {
+            0% { background-color: #ffaa00; color: #000; }
+            100% { background-color: #443300; color: #fff; }
+        }
+        .info {
+            font-size: 12px;
+            color: #888;
+            text-align: center;
+            margin-top: 10px;
+        }
+        .counter {
+            text-align: center;
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+        
+        #dict-display {
+            background: #0a1a2a;
+            border: 2px solid #0af;
+            border-radius: 5px;
+            padding: 18px;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            line-height: 1.8;
+            word-wrap: break-word;
+            min-height: 90px;
+            margin: 10px 0;
+        }
+        .dict-brace {
+            color: #fff;
+            font-weight: bold;
+            font-size: 22px;
+        }
+        .dict-key {
+            color: #0f0;
+            font-weight: bold;
+            font-size: 17px;
+        }
+        .dict-colon {
+            color: #fff;
+            font-size: 17px;
+        }
+        .dict-value {
+            color: #ff0;
+            font-size: 17px;
+        }
+        .dict-comma {
+            color: #fff;
+            font-weight: bold;
+            font-size: 17px;
+        }
+        .dict-pair.processing {
+            background: #ff4400;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            animation: processPulse 0.8s ease infinite;
+        }
+        .dict-pair.processing .dict-key {
+            color: #fff;
+        }
+        .dict-pair.processing .dict-value {
+            color: #fff;
+        }
+        @keyframes processPulse {
+            0%, 100% { background-color: #ff4400; box-shadow: 0 0 10px #ff4400; }
+            50% { background-color: #ff8800; box-shadow: 0 0 20px #ff8800; }
+        }
+        .dict-pair.processed .dict-key {
+            color: #888;
+            text-decoration: line-through;
+        }
+        .dict-pair.processed .dict-value {
+            color: #888;
+        }
+        .empty-dict {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            padding: 20px;
+            font-size: 16px;
+        }
+        
+        #score-display {
+            text-align: center;
+            font-size: 24px;
+            color: #ff0;
+            margin: 15px 0;
+            padding: 10px;
+            background: #333;
+            border: 2px solid #0af;
+            border-radius: 5px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        #score-display.updating {
+            animation: scoreUpdate 0.6s ease;
+        }
+        @keyframes scoreUpdate {
+            0% { transform: scale(1); background-color: #333; }
+            30% { transform: scale(1.15); background-color: #00aa00; color: #fff; }
+            100% { transform: scale(1); background-color: #333; color: #ff0; }
+        }
+        
+        #iteration-status {
+            text-align: center;
+            font-size: 14px;
+            color: #0af;
+            margin: 10px 0;
+            min-height: 20px;
+            font-weight: bold;
+        }
+        
+        #loop-display {
+            background: #0a1a2a;
+            border: 2px solid #0af;
+            border-radius: 5px;
+            padding: 12px;
+            margin: 10px 0;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+        }
+        #loop-header {
+            font-size: 16px;
+            color: #0af;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        #loop-header .keyword {
+            color: #ff8800;
+        }
+        #loop-header .variable {
+            color: #0f0;
+        }
+        #loop-header .colon {
+            color: #fff;
+            font-weight: bold;
+        }
+        
+        #current-mapping {
+            font-size: 18px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 40px;
+        }
+        #current-mapping .label {
+            color: #aaa;
+            font-size: 16px;
+        }
+        #current-mapping .equals {
+            color: #fff;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        #monster-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffff00;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+        
+        #monster-number.changing {
+            animation: numberChange 0.6s ease;
+        }
+        @keyframes numberChange {
+            0% { 
+                transform: scale(0.7); 
+                color: #ff8800;
+                text-shadow: 0 0 10px #ff8800;
+            }
+            40% { 
+                transform: scale(1.2); 
+                color: #ffaa00;
+                text-shadow: 0 0 20px #ffaa00;
+            }
+            100% { 
+                transform: scale(1); 
+                color: #ffff00;
+                text-shadow: 0 0 5px #ffff00;
+            }
+        }
+        
+        #monster-number.score-sync {
+            animation: scoreSync 0.6s ease;
+        }
+        @keyframes scoreSync {
+            0% { 
+                color: #ffff00;
+                text-shadow: 0 0 5px #ffff00;
+            }
+            30% { 
+                color: #00ff00;
+                text-shadow: 0 0 20px #00ff00;
+                transform: scale(1.15);
+            }
+            100% { 
+                color: #ffff00;
+                text-shadow: 0 0 5px #ffff00;
+                transform: scale(1);
+            }
+        }
+        
+        #controls {
+            margin-top: 10px;
+            text-align: center;
+        }
+        button {
+            background: #0af;
+            color: #000;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 5px;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #0cf;
+        }
+        #pair-btn {
+            background: #ff8800;
+            color: #000;
+            font-size: 15px;
+            padding: 12px 18px;
+            display: block;
+            width: 100%;
+            margin: 10px 0;
+        }
+        #pair-btn:hover {
+            background: #ffaa00;
+        }
+        #multi-kill-alert {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            color: #ff0;
+            font-weight: bold;
+            text-shadow: 0 0 20px #ff0;
+            display: none;
+            animation: alertPulse 1s ease;
+        }
+        @keyframes alertPulse {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+        }
+        #shoot-status {
+            text-align: center;
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+            min-height: 16px;
+        }
+        #shoot-status.blocked {
+            color: #f44;
+        }
+        #shoot-status.ready {
+            color: #0f0;
+        }
+        #pair-hint {
+            text-align: center;
+            font-size: 11px;
+            color: #ff8800;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        #color-legend {
+            font-size: 11px;
+            color: #888;
+            margin-top: 10px;
+            padding: 8px;
+            background: #1a1a1a;
+            border-radius: 4px;
+            line-height: 1.6;
+        }
+        #color-legend .orange {
+            color: #ff8800;
+            font-weight: bold;
+        }
+        #color-legend .green {
+            color: #00ff00;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas" width="500" height="500"></canvas>
+    <div id="multi-kill-alert"></div>
+    <div id="stats">
+        Счет: <span id="score">0</span> | Пропущено: <span id="lost">0</span>
+    </div>
+    <div id="shoot-status" class="ready">Готов к стрельбе</div>
+    <div id="controls">
+        <button onclick="alignMonstersInLine()">Построить монстров ГОРИЗОНТАЛЬНО</button>
+        <button id="pair-btn" onclick="createPairForShooting()">🎯 СОЗДАТЬ ПАРУ ДЛЯ СТРЕЛЬБЫ</button>
+        <button onclick="resetGame()">Сброс</button>
+    </div>
+    <div id="pair-hint">Удаляет всех монстров и создаёт пару в центре экрана</div>
+    <div class="info">Управление: ← → (движение), Пробел (стрельба)</div>
+</div>
+
+<div class="sidebar" id="group-sidebar">
+    <h3>Группа монстров</h3>
+    <div class="counter">Всего в группе: <span id="group-count">0</span></div>
+    <ul id="monsters-list"></ul>
+</div>
+
+<div class="sidebar" id="dict-sidebar">
+    <h3>Словарь столкновений (collides)</h3>
+    <div id="iteration-status"></div>
+    
+    <div id="loop-display">
+        <div id="loop-header">
+            <span class="keyword">for</span> <span class="variable">c</span> <span class="keyword">in</span> <span class="variable">collides</span><span class="colon">:</span>
+        </div>
+        <div id="current-mapping">
+            <span class="label">c = Монстр #</span><span id="monster-number">—</span>
+        </div>
+    </div>
+    
+    <div id="score-display">Счет: 0</div>
+    <div id="dict-display">
+        <div class="empty-dict">Словарь пуст: {}</div>
+    </div>
+    
+    <div id="color-legend">
+        🟠 <span class="orange">Оранжевое мигание</span> — смена номера монстра<br>
+        🟢 <span class="green">Зелёное мигание</span> — счёт увеличился (синхронно!)
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const lostEl = document.getElementById('lost');
+    const groupList = document.getElementById('monsters-list');
+    const groupCountEl = document.getElementById('group-count');
+    const dictDisplay = document.getElementById('dict-display');
+    const scoreDisplay = document.getElementById('score-display');
+    const iterationStatus = document.getElementById('iteration-status');
+    const monsterNumberEl = document.getElementById('monster-number');
+    const multiKillAlert = document.getElementById('multi-kill-alert');
+    const shootStatus = document.getElementById('shoot-status');
+
+    const PAUSE_BETWEEN_KEYS = 2000;
+    const PAUSE_HIGHLIGHT = 1000;
+    const PAUSE_AFTER_DICT = 1500;
+    const PAUSE_INITIAL_DISPLAY = 1000;
+    const SHOOT_COOLDOWN = 500;
+    const PAUSE_BEFORE_NUMBER_CHANGE = 600;
+    // ИСПРАВЛЕНИЕ: Новая задержка между сменой номера и изменением счёта
+    const PAUSE_BEFORE_SCORE_UPDATE = 1200;  // 1.2 секунды паузы
+    
+    let score = 0;
+    let lost = 0;
+    let monsterIdCounter = 0;
+    let collisionDict = {};
+    let isProcessingCollision = false;
+    let monstersFrozen = false;
+    let lastShotTime = 0;
+    let spaceWasPressed = false;
+    
+    let bulletIdCounter = 0;
+
+    class Ship {
+        constructor() {
+            this.width = 50;
+            this.height = 50;
+            this.x = canvas.width / 2 - this.width / 2;
+            this.y = canvas.height - this.height - 10;
+            this.speed = 5;
+        }
+        update() {
+            if (keys['ArrowLeft'] && this.x > 0) this.x -= this.speed;
+            if (keys['ArrowRight'] && this.x < canvas.width - this.width) this.x += this.speed;
+        }
+        draw() {
+            ctx.fillStyle = '#00ff00';
+            ctx.beginPath();
+            ctx.moveTo(this.x + this.width / 2, this.y);
+            ctx.lineTo(this.x, this.y + this.height);
+            ctx.lineTo(this.x + this.width, this.y + this.height);
+            ctx.closePath();
+            ctx.fill();
+        }
+        fire() {
+            bullets.push(new Bullet(this.x + this.width / 2 - 75, this.y));
+            lastShotTime = Date.now();
+        }
+    }
+
+    class Bullet {
+        constructor(x, y) {
+            this.x = x;
+            this.y = y;
+            this.width = 150;
+            this.height = 500;
+            this.speed = 1;
+            this.id = bulletIdCounter++;
+        }
+        update() { this.y -= this.speed; }
+        draw() {
+            ctx.fillStyle = '#ffff00';
+            ctx.fillRect(this.x, this.y, this.width, this.height);
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(this.x, this.y, this.width, this.height);
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 14px Arial';
+            ctx.fillText(`B${this.id}`, this.x + 65, this.y + this.height / 2);
+        }
+    }
+
+    class Monster {
+        constructor(isPair = false) {
+            this.id = ++monsterIdCounter;
+            this.width = 60;
+            this.height = 60;
+            this.x = 0;
+            this.y = 0;
+            this.speed = 0.3;
+            this.alive = true;
+            this.isPair = isPair;
+            
+            this.listElement = document.createElement('li');
+            this.listElement.textContent = `Монстр #${this.id}`;
+            if (isPair) {
+                this.listElement.classList.add('pair-spawn');
+            } else {
+                this.listElement.classList.add('new-spawn');
+            }
+            groupList.appendChild(this.listElement);
+            updateGroupCount();
+        }
+        update() {
+            if (monstersFrozen) return;
+            
+            this.y += this.speed;
+            if (this.y > canvas.height) {
+                this.y = -this.height;
+                this.x = Math.random() * (canvas.width - this.width);
+                lost++;
+                lostEl.textContent = lost;
+                
+                this.listElement.classList.remove('respawn');
+                void this.listElement.offsetWidth;
+                this.listElement.classList.add('respawn');
+            }
+        }
+        draw() {
+            if (!this.alive) return;
+            ctx.fillStyle = this.isPair ? '#ff8800' : '#ff00ff';
+            ctx.fillRect(this.x, this.y, this.width, this.height);
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(this.x, this.y, this.width, this.height);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 16px Arial';
+            ctx.fillText(`#${this.id}`, this.x + 15, this.y + 35);
+        }
+        removeFromGroup() {
+            if (this.listElement && this.listElement.parentNode === groupList) {
+                groupList.removeChild(this.listElement);
+            }
+            updateGroupCount();
+        }
+        markAsKilled() {
+            this.listElement.classList.add('killed');
+            this.listElement.textContent += ' (УБИТ)';
+        }
+    }
+
+    function updateGroupCount() {
+        groupCountEl.textContent = monsters.length;
+    }
+
+    async function displayMonsterNumber(monsterId) {
+        await sleep(PAUSE_BEFORE_NUMBER_CHANGE);
+        
+        monsterNumberEl.classList.remove('changing', 'score-sync');
+        void monsterNumberEl.offsetWidth;
+        
+        monsterNumberEl.textContent = monsterId;
+        monsterNumberEl.classList.add('changing');
+        
+        setTimeout(() => {
+            monsterNumberEl.classList.remove('changing');
+        }, 600);
+    }
+
+    function syncMonsterWithScore() {
+        monsterNumberEl.classList.remove('score-sync');
+        void monsterNumberEl.offsetWidth;
+        monsterNumberEl.classList.add('score-sync');
+        
+        setTimeout(() => {
+            monsterNumberEl.classList.remove('score-sync');
+        }, 600);
+    }
+
+    function clearMonsterNumber() {
+        monsterNumberEl.textContent = '—';
+        monsterNumberEl.classList.remove('changing', 'score-sync');
+    }
+
+    function createPairForShooting() {
+        if (isProcessingCollision) {
+            console.log('Нельзя создать пару: идёт обработка столкновений');
+            return;
+        }
+        
+        monsters.forEach(m => m.removeFromGroup());
+        monsters = [];
+        bullets = [];
+        monstersFrozen = false;
+        
+        const m1 = new Monster(true);
+        const m2 = new Monster(true);
+        
+        const pairY = 200;
+        const pairSpeed = 0.3;
+        const distanceBetweenCenters = 70;
+        const centerX = canvas.width / 2;
+        
+        m1.x = centerX - distanceBetweenCenters / 2 - m1.width / 2;
+        m1.y = pairY;
+        m1.speed = pairSpeed;
+        
+        m2.x = centerX + distanceBetweenCenters / 2 - m2.width / 2;
+        m2.y = pairY;
+        m2.speed = pairSpeed;
+        
+        monsters.push(m1);
+        monsters.push(m2);
+        
+        spaceWasPressed = false;
+        for (let key in keys) keys[key] = false;
+        
+        clearMonsterNumber();
+    }
+
+    function spawnMonster() {
+        let m = new Monster(false);
+        m.x = Math.random() * (canvas.width - m.width);
+        m.y = -m.height - Math.random() * 200;
+        m.speed = 0.3 + Math.random() * 0.3;
+        monsters.push(m);
+        return m;
+    }
+
+    function alignMonstersInLine() {
+        if (isProcessingCollision) return;
+        
+        while (monsters.length < 5) {
+            spawnMonster();
+        }
+        
+        monstersFrozen = true;
+        
+        const totalWidth = monsters.length * monsters[0].width;
+        const startX = (canvas.width - totalWidth) / 2;
+        
+        monsters.forEach((m, index) => {
+            m.x = startX + index * m.width;
+            m.y = 350;
+        });
+    }
+
+    function resetGame() {
+        if (isProcessingCollision) return;
+        
+        monstersFrozen = false;
+        score = 0;
+        lost = 0;
+        scoreEl.textContent = score;
+        lostEl.textContent = lost;
+        scoreDisplay.textContent = `Счет: ${score}`;
+        
+        monsters.forEach(m => m.removeFromGroup());
+        monsters = [];
+        bullets = [];
+        
+        for (let i = 0; i < 5; i++) {
+            spawnMonster();
+        }
+        
+        clearMonsterNumber();
+    }
+
+    const ship = new Ship();
+    let bullets = [];
+    let monsters = [];
+
+    for (let i = 0; i < 5; i++) {
+        spawnMonster();
+    }
+
+    const keys = {};
+    
+    window.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.code === 'Space') {
+            e.preventDefault();
+            
+            if (spaceWasPressed) return;
+            if (isProcessingCollision) return;
+            if (Date.now() - lastShotTime < SHOOT_COOLDOWN) return;
+            
+            spaceWasPressed = true;
+            ship.fire();
+        }
+        keys[e.key] = true;
+    });
+    
+    window.addEventListener('keyup', (e) => {
+        keys[e.key] = false;
+        if (e.key === ' ' || e.code === 'Space') {
+            spaceWasPressed = false;
+        }
+    });
+    
+    window.addEventListener('blur', () => {
+        for (let key in keys) keys[key] = false;
+        spaceWasPressed = false;
+    });
+
+    function isColliding(r1, r2) {
+        return r1.x < r2.x + r2.width &&
+               r1.x + r1.width > r2.x &&
+               r1.y < r2.y + r2.height &&
+               r1.y + r1.height > r2.y;
+    }
+
+    function updateShootStatus() {
+        if (isProcessingCollision) {
+            shootStatus.textContent = '⏸ Обработка столкновений...';
+            shootStatus.className = 'blocked';
+        } else if (Date.now() - lastShotTime < SHOOT_COOLDOWN) {
+            shootStatus.textContent = '⏳ Кулдаун...';
+            shootStatus.className = 'blocked';
+        } else {
+            shootStatus.textContent = '✓ Готов к стрельбе';
+            shootStatus.className = 'ready';
+        }
+    }
+
+    async function checkCollisions() {
+        if (isProcessingCollision) return;
+        
+        let newCollisionDict = {};
+        let bulletsToRemove = [];
+        let monstersToRemove = new Set();
+        
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            let b = bullets[i];
+            let bulletHitSomething = false;
+            
+            for (let m of monsters) {
+                if (m.alive && isColliding(b, m)) {
+                    if (!newCollisionDict[m.id]) {
+                        newCollisionDict[m.id] = [];
+                    }
+                    if (!newCollisionDict[m.id].includes(b.id)) {
+                        newCollisionDict[m.id].push(b.id);
+                    }
+                    monstersToRemove.add(m.id);
+                    bulletHitSomething = true;
+                }
+            }
+            
+            if (bulletHitSomething) {
+                bulletsToRemove.push(i);
+            }
+        }
+        
+        bulletsToRemove.sort((a, b) => b - a);
+        for (let idx of bulletsToRemove) {
+            bullets.splice(idx, 1);
+        }
+        
+        if (Object.keys(newCollisionDict).length > 0) {
+            isProcessingCollision = true;
+            collisionDict = newCollisionDict;
+            
+            spaceWasPressed = false;
+            
+            await displayDictionary(collisionDict);
+            
+            let dictKeys = Object.keys(collisionDict);
+            for (let i = 0; i < dictKeys.length; i++) {
+                let monsterId = dictKeys[i];
+                let bulletIds = collisionDict[monsterId];
+                
+                iterationStatus.textContent = `Обработка ключа ${i + 1}/${dictKeys.length}`;
+                
+                // 1. Показываем номер монстра (оранжевое мигание)
+                await displayMonsterNumber(monsterId);
+                
+                // 2. Подсвечиваем пару в словаре
+                await highlightProcessing(monsterId);
+                
+                // 3. ИСПРАВЛЕНИЕ: Увеличенная задержка между сменой номера и изменением счёта
+                //    Чтобы было хорошо видно последовательность: номер → пауза → счёт
+                await sleep(PAUSE_BEFORE_SCORE_UPDATE);
+                
+                // 4. Увеличиваем счёт — счёт мигает ЗЕЛЁНЫМ
+                score++;
+                scoreEl.textContent = score;
+                scoreDisplay.textContent = `Счет: ${score}`;
+                scoreDisplay.classList.remove('updating');
+                void scoreDisplay.offsetWidth;
+                scoreDisplay.classList.add('updating');
+                
+                // 5. Синхронно с счётом мигает и номер монстра ЗЕЛЁНЫМ
+                syncMonsterWithScore();
+                
+                let monster = monsters.find(m => m.id == monsterId);
+                if (monster) {
+                    monster.alive = false;
+                    monster.removeFromGroup();
+                    monster.markAsKilled();
+                }
+                
+                await sleep(PAUSE_BETWEEN_KEYS);
+                await markAsProcessed(monsterId);
+            }
+            
+            iterationStatus.textContent = '✓ Цикл for завершён';
+            clearMonsterNumber();
+            
+            if (dictKeys.length > 1) {
+                multiKillAlert.textContent = `MULTI-KILL x${dictKeys.length}!`;
+                multiKillAlert.style.display = 'block';
+                setTimeout(() => {
+                    multiKillAlert.style.display = 'none';
+                }, 1500);
+            }
+            
+            for (let mId of monstersToRemove) {
+                let idx = monsters.findIndex(m => m.id == mId);
+                if (idx !== -1) {
+                    monsters.splice(idx, 1);
+                }
+            }
+            
+            while (monsters.length < 5) {
+                spawnMonster();
+            }
+            
+            await sleep(PAUSE_AFTER_DICT);
+            collisionDict = {};
+            await displayDictionary({});
+            iterationStatus.textContent = '';
+            
+            isProcessingCollision = false;
+            
+            spaceWasPressed = false;
+            lastShotTime = Date.now();
+        }
+    }
+
+    async function displayDictionary(dict) {
+        dictDisplay.innerHTML = '';
+        
+        if (Object.keys(dict).length === 0) {
+            dictDisplay.innerHTML = '<div class="empty-dict">Словарь пуст: {}</div>';
+            return;
+        }
+        
+        let html = '<span class="dict-brace">{</span>';
+        
+        let entries = Object.entries(dict);
+        entries.forEach(([monsterId, bulletIds], index) => {
+            html += `<span class="dict-pair" id="dict-pair-${monsterId}">`;
+            html += `<span class="dict-key">Монстр #${monsterId}</span>`;
+            html += `<span class="dict-colon">: </span>`;
+            html += `<span class="dict-value">[Пуля ${bulletIds.join(', ')}]</span>`;
+            html += `</span>`;
+            
+            if (index < entries.length - 1) {
+                html += '<span class="dict-comma">, </span>';
+            }
+        });
+        
+        html += '<span class="dict-brace">}</span>';
+        
+        dictDisplay.innerHTML = html;
+        
+        await sleep(PAUSE_INITIAL_DISPLAY);
+    }
+
+    async function highlightProcessing(monsterId) {
+        let pair = document.getElementById(`dict-pair-${monsterId}`);
+        if (pair) {
+            pair.classList.add('processing');
+            await sleep(PAUSE_HIGHLIGHT);
+        }
+    }
+
+    async function markAsProcessed(monsterId) {
+        let pair = document.getElementById(`dict-pair-${monsterId}`);
+        if (pair) {
+            pair.classList.remove('processing');
+            pair.classList.add('processed');
+        }
+    }
+
+    function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function gameLoop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (!isProcessingCollision) {
+            ship.update();
+            bullets.forEach(b => b.update());
+            monsters.forEach(m => m.update());
+            
+            bullets = bullets.filter(b => b.y + b.height > 0);
+            
+            await checkCollisions();
+        }
+
+        ship.draw();
+        bullets.forEach(b => b.draw());
+        monsters.forEach(m => m.draw());
+        
+        updateShootStatus();
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+</script>
+
+</body>
+</html>
